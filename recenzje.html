@@ -1182,12 +1182,12 @@ Mimo tych zastrzeżeń <em>„Północ i Południe”</em> czyta się z zaintere
   });
 
   function authorFromHeading(raw) {
-    const title = raw.replace(/\\s+/g, " ").trim();
+    const title = raw.replace(/\s+/g, " ").trim();
     // Zapis bibliograficzny „Nazwisko, Imię.” (np. Carroll, Jonathan.)
-    const inverted = title.match(/^([^,]+,\\s*[^.]+)\\.\\s+/);
+    const inverted = title.match(/^([^,]+,\s*[^.]+)\.\s+/);
     if (inverted) return inverted[1].trim();
     // Autor zapisany przed kropką, np. Stendhal (Henri Beyle).
-    const beforePeriod = title.match(/^([^.!?]+)\\.\\s+/);
+    const beforePeriod = title.match(/^([^.!?]+)\.\s+/);
     if (beforePeriod && !beforePeriod[1].includes(",")) return beforePeriod[1].trim();
     // Najczęstszy format: „Autor, Tytuł” lub „Autor "Tytuł"”.
     const comma = title.indexOf(",");
@@ -1201,7 +1201,7 @@ Mimo tych zastrzeżeń <em>„Północ i Południe”</em> czyta się z zaintere
 
   const authors = new Map();
   headings.forEach(h => {
-    const title = h.textContent.replace(/\\s+/g, " ").trim();
+    const title = h.textContent.replace(/\s+/g, " ").trim();
     const author = authorFromHeading(title);
     if (!author || author.length > 65) return;
     if (!authors.has(author)) authors.set(author, []);

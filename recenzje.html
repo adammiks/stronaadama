@@ -1209,7 +1209,23 @@ Mimo tych zastrzeżeń <em>„Północ i Południe”</em> czyta się z zaintere
   });
 
   [...authors.entries()]
-    .sort((a, b) => a[0].localeCompare(b[0], "pl"))
+    .sort((a, b) => {
+      // Porównuj według nazwiska, a przy remisie według imienia.
+      function surnameAndGiven(fullName) {
+        const name = fullName.trim();
+        if (name.includes(",")) {
+          const parts = name.split(",");
+          return [parts[0].trim(), parts.slice(1).join(" ").trim()];
+        }
+        const words = name.split(/\\s+/);
+        if (words.length === 1) return [words[0], ""];
+        return [words[words.length - 1], words.slice(0, -1).join(" ")];
+      }
+      const [surnameA, givenA] = surnameAndGiven(a[0]);
+      const [surnameB, givenB] = surnameAndGiven(b[0]);
+      return surnameA.localeCompare(surnameB, "pl", { sensitivity: "base" }) ||
+             givenA.localeCompare(givenB, "pl", { sensitivity: "base" });
+    })
     .forEach(([author, books]) => {
       const shelf = document.createElement("section");
       shelf.className = "author-shelf";

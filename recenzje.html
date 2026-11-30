@@ -139,7 +139,25 @@ W starym kraju
 
 
 
-  <!-- KATALOG ALFABETYCZNY -->
+  <!-- PÓŁKI AUTORÓW -->
+<div id="author-shelves">
+  <h2>📚 Półki autorów</h2>
+  <p>Wybierz autora, aby przejść do jego książek i recenzji.</p>
+  <div id="author-shelf-list"></div>
+</div>
+<style>
+#author-shelves { background:#f7f7f7; padding:20px; border-radius:8px; margin:0 0 40px; }
+#author-shelves h2 { margin-top:0; }
+#author-shelf-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; }
+.author-shelf { background:#fff; border:1px solid #e5dfd5; border-top:7px solid #a88762; border-radius:5px; padding:12px 15px; box-shadow:0 3px 8px rgba(0,0,0,.05); }
+.author-shelf h3 { margin:0 0 8px; font-size:17px; }
+.author-shelf ul { margin:0; padding-left:18px; }
+.author-shelf li { margin:4px 0; line-height:1.45; }
+.author-shelf a { color:#333; text-decoration:none; }
+.author-shelf a:hover { text-decoration:underline; }
+</style>
+
+<!-- KATALOG ALFABETYCZNY -->
 <div id="alphabetical-index">
   <h2>Katalog alfabetyczny</h2>  
   <ul id="title-list"></ul>
@@ -1136,6 +1154,46 @@ Mimo tych zastrzeżeń <em>„Północ i Południe”</em> czyta się z zaintere
 </p>
 <p><strong>Ocena: 9/10</strong></p>
 </section>
+
+<script>
+(function buildAuthorShelves() {
+  const shelfList = document.getElementById("author-shelf-list");
+  if (!shelfList) return;
+  const headings = [...document.querySelectorAll("h2[id]")].filter(h =>
+    h.id !== "alphabetical-index" &&
+    !h.closest("#author-shelves") &&
+    !h.closest("#alphabetical-index") &&
+    h.textContent.trim()
+  );
+  const authors = new Map();
+  headings.forEach(h => {
+    const title = h.textContent.replace(/\s+/g, " ").trim();
+    const match = title.match(/^(.+?)(?:,\s*|\s+[„"'])/);
+    if (!match) return;
+    const author = match[1].trim().replace(/[.,;:]+$/, "");
+    if (!author || author.length > 55) return;
+    if (!authors.has(author)) authors.set(author, []);
+    authors.get(author).push({ title, id: h.id });
+  });
+  [...authors.entries()].sort((a,b) => a[0].localeCompare(b[0],"pl")).forEach(([author,books]) => {
+    const shelf = document.createElement("section");
+    shelf.className = "author-shelf";
+    const heading = document.createElement("h3");
+    heading.textContent = author;
+    const list = document.createElement("ul");
+    books.forEach(book => {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = "#" + book.id;
+      link.textContent = book.title;
+      item.appendChild(link);
+      list.appendChild(item);
+    });
+    shelf.append(heading,list);
+    shelfList.appendChild(shelf);
+  });
+})();
+</script>
 
 <script>
 const titles = [

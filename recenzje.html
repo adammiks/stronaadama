@@ -1159,39 +1159,74 @@ Mimo tych zastrzeżeń <em>„Północ i Południe”</em> czyta się z zaintere
 (function buildAuthorShelves() {
   const shelfList = document.getElementById("author-shelf-list");
   if (!shelfList) return;
-  const headings = [...document.querySelectorAll("h2[id]")].filter(h =>
-    h.id !== "alphabetical-index" &&
+
+  // Każda recenzja ma otrzymać własny, unikalny odnośnik.
+  const headings = [...document.querySelectorAll("h2")].filter(h =>
     !h.closest("#author-shelves") &&
     !h.closest("#alphabetical-index") &&
+    !["🆕 Nowości"].includes(h.textContent.trim()) &&
     h.textContent.trim()
   );
+
+  const usedIds = new Set();
+  headings.forEach((h, index) => {
+    let id = (h.id || "").trim();
+    if (!id || usedIds.has(id)) {
+      id = "recenzja-" + (index + 1);
+      while (usedIds.has(id) || document.querySelectorAll('[id="' + id + '"]').length) {
+        id += "-1";
+      }
+      h.id = id;
+    }
+    usedIds.add(id);
+  });
+
+  function authorFromHeading(raw) {
+    const title = raw.replace(/\\s+/g, " ").trim();
+    // Zapis bibliograficzny „Nazwisko, Imię.” (np. Carroll, Jonathan.)
+    const inverted = title.match(/^([^,]+,\\s*[^.]+)\\.\\s+/);
+    if (inverted) return inverted[1].trim();
+    // Autor zapisany przed kropką, np. Stendhal (Henri Beyle).
+    const beforePeriod = title.match(/^([^.!?]+)\\.\\s+/);
+    if (beforePeriod && !beforePeriod[1].includes(",")) return beforePeriod[1].trim();
+    // Najczęstszy format: „Autor, Tytuł” lub „Autor "Tytuł"”.
+    const comma = title.indexOf(",");
+    const quote = title.search(/[„“"']/);
+    let cut = -1;
+    if (comma >= 0 && quote >= 0) cut = Math.min(comma, quote);
+    else cut = comma >= 0 ? comma : quote;
+    if (cut > 0) return title.slice(0, cut).trim().replace(/[.,;:]+$/, "");
+    return "";
+  }
+
   const authors = new Map();
   headings.forEach(h => {
-    const title = h.textContent.replace(/\s+/g, " ").trim();
-    const match = title.match(/^(.+?)(?:,\s*|\s+[„"'])/);
-    if (!match) return;
-    const author = match[1].trim().replace(/[.,;:]+$/, "");
-    if (!author || author.length > 55) return;
+    const title = h.textContent.replace(/\\s+/g, " ").trim();
+    const author = authorFromHeading(title);
+    if (!author || author.length > 65) return;
     if (!authors.has(author)) authors.set(author, []);
     authors.get(author).push({ title, id: h.id });
   });
-  [...authors.entries()].sort((a,b) => a[0].localeCompare(b[0],"pl")).forEach(([author,books]) => {
-    const shelf = document.createElement("section");
-    shelf.className = "author-shelf";
-    const heading = document.createElement("h3");
-    heading.textContent = author;
-    const list = document.createElement("ul");
-    books.forEach(book => {
-      const item = document.createElement("li");
-      const link = document.createElement("a");
-      link.href = "#" + book.id;
-      link.textContent = book.title;
-      item.appendChild(link);
-      list.appendChild(item);
+
+  [...authors.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0], "pl"))
+    .forEach(([author, books]) => {
+      const shelf = document.createElement("section");
+      shelf.className = "author-shelf";
+      const heading = document.createElement("h3");
+      heading.textContent = author;
+      const list = document.createElement("ul");
+      books.forEach(book => {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = "#" + book.id;
+        link.textContent = book.title;
+        item.appendChild(link);
+        list.appendChild(item);
+      });
+      shelf.append(heading, list);
+      shelfList.appendChild(shelf);
     });
-    shelf.append(heading,list);
-    shelfList.appendChild(shelf);
-  });
 })();
 </script>
 
